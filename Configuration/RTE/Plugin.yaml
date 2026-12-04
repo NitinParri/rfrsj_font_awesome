@@ -9,10 +9,6 @@ editor:
         - RfrsjFontAwesome
 
     htmlSupport:
-      allowEmpty:
-        - 'i'
-        - 'span'
-
       allow:
         - name: 'i'
           classes: true
