@@ -14,6 +14,9 @@ const searchInput = document.querySelector('input[name="search"]');
 
 let activeCat = null;
 let activeWeight = null;
+let exactName = null;
+let editName = null;
+let editIcon = null;
 
 const loadStylesheet = (href) =>
   new Promise((resolve) => {
@@ -96,7 +99,8 @@ const applySearch = () => {
   const value = searchInput.value.trim().toLowerCase().replace(/\s+/g, '-');
   iconSection.childNodes.forEach((item) => {
     const name = item.firstElementChild?.dataset.name ?? '';
-    item.style.display = value === '' || name.includes(value) ? '' : 'none';
+    const visible = exactName === null ? value === '' || name.includes(value) : name === exactName;
+    item.style.display = visible ? '' : 'none';
   });
 };
 
@@ -171,14 +175,13 @@ const onWeightClick = (event) => {
   triggerIcons();
 };
 
-const onIconClick = (event) => {
-  const link = event.target.closest('a[data-icon]');
-  if (link === null) {
-    return;
-  }
+const onSearchInput = () => {
+  exactName = null;
+  applySearch();
+};
 
-  event.preventDefault();
-  const classes = [link.dataset.icon];
+const selectIcon = (icon) => {
+  const classes = [icon];
   optionNames.forEach((name) => {
     const { value } = document.querySelector(`[name="${name}"]`);
     if (value !== '') {
@@ -194,16 +197,89 @@ const onIconClick = (event) => {
   window.dispatchEvent(new CustomEvent('rfrsj-font-awesome:selected', { detail }));
 };
 
+const onIconClick = (event) => {
+  const link = event.target.closest('a[data-icon]');
+  if (link === null) {
+    return;
+  }
+
+  event.preventDefault();
+  selectIcon(link.dataset.icon);
+};
+
+// Keep the current style, or the original one if it lacks this icon
+const onSave = () => {
+  if (editName === null) {
+    return;
+  }
+
+  const link = iconSection.querySelector(`a[data-name="${editName}"]`);
+  selectIcon(link?.dataset.icon ?? editIcon);
+};
+
+const applyInitialState = () => {
+  const params = new URLSearchParams(window.location.search);
+  const classes = (params.get('classes') ?? '')
+    .split(' ')
+    .filter((name) => /^fa-[a-z0-9-]+$/.test(name));
+  const knownClasses = new Set(['fa-width-auto']);
+
+  optionNames.forEach((name) => {
+    const select = document.querySelector(`[name="${name}"]`);
+    const values = Array.from(select.options, (option) => option.value);
+    values.forEach((value) => knownClasses.add(value));
+
+    const match = values.find((value) => value !== '' && classes.includes(value));
+    if (match !== undefined) {
+      select.value = match;
+    }
+  });
+
+  document.querySelector('[name="faWidthAuto"]').checked = classes.includes('fa-width-auto');
+  document.querySelector('[name="faList"]').checked = params.get('list') === '1';
+
+  const weights = Array.from(weightButtons, (button) => button.dataset.wt);
+  weights.forEach((weight) => knownClasses.add(weight));
+  const weight = weights.find((value) => classes.includes(value));
+  if (weight !== undefined) {
+    activeWeight = weight;
+    weightButtons.forEach((button) => {
+      setPressed(button, button.dataset.wt === weight);
+    });
+  }
+
+  const categories = Object.keys(catMap);
+  categories.forEach((key) => knownClasses.add(catMap[key].prefix));
+  const category = categories.find((key) => {
+    const { prefix } = catMap[key];
+
+    return prefix !== '' && classes.includes(prefix);
+  });
+
+  const name = classes.find((value) => !knownClasses.has(value));
+  if (name !== undefined) {
+    exactName = name.slice(3);
+    editName = exactName;
+    editIcon = [weight, catMap[category]?.prefix, name]
+      .filter((value) => value !== undefined && value !== '')
+      .join(' ');
+    searchInput.value = exactName.replaceAll('-', ' ');
+  }
+
+  document.querySelector(`[data-cat="${category ?? 'classic'}"]`).click();
+};
+
 applyBackendStyles();
 
 catButtons.forEach((button) => button.addEventListener('click', onCategoryClick));
 weightButtons.forEach((button) => button.addEventListener('click', onWeightClick));
-searchInput.addEventListener('input', applySearch);
+searchInput.addEventListener('input', onSearchInput);
 iconSection.addEventListener('click', onIconClick);
+window.addEventListener('rfrsj-font-awesome:save', onSave);
 
 try {
   await loadIconGroups();
-  document.querySelector('[data-cat="classic"]').click();
+  applyInitialState();
 } catch (error) {
   const message = document.createElement('div');
   message.className = 'col-12 text-center text-danger p-3';

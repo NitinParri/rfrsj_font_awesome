@@ -97,5 +97,29 @@
         <target>Lijstitem</target>
       </segment>
     </unit>
+    <unit id="context.edit">
+      <segment state="final">
+        <source>Edit</source>
+        <target>Bewerken</target>
+      </segment>
+    </unit>
+    <unit id="context.delete">
+      <segment state="final">
+        <source>Delete</source>
+        <target>Verwijderen</target>
+      </segment>
+    </unit>
+    <unit id="modal.cancel">
+      <segment state="final">
+        <source>Cancel</source>
+        <target>Annuleren</target>
+      </segment>
+    </unit>
+    <unit id="modal.save">
+      <segment state="final">
+        <source>Save</source>
+        <target>Opslaan</target>
+      </segment>
+    </unit>
   </file>
 </xliff>

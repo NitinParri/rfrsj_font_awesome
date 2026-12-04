@@ -81,5 +81,25 @@
         <source>List item</source>
       </segment>
     </unit>
+    <unit id="context.edit">
+      <segment>
+        <source>Edit</source>
+      </segment>
+    </unit>
+    <unit id="context.delete">
+      <segment>
+        <source>Delete</source>
+      </segment>
+    </unit>
+    <unit id="modal.cancel">
+      <segment>
+        <source>Cancel</source>
+      </segment>
+    </unit>
+    <unit id="modal.save">
+      <segment>
+        <source>Save</source>
+      </segment>
+    </unit>
   </file>
 </xliff>
