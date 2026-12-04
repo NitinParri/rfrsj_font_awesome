@@ -7,12 +7,22 @@ body {
     color: var(--typo3-component-color);
 }
 
-#faOptions {
-    background-color: var(--typo3-input-group-addon-bg);
+#faOptions,
+#faIconsBox {
     border: var(--typo3-input-border-width) solid var(--typo3-input-border-color);
     border-radius: var(--typo3-input-border-radius);
     color: var(--typo3-input-color);
+}
+
+#faOptions {
+    background-color: var(--typo3-input-group-addon-bg);
     padding: 0.5rem var(--typo3-input-padding-x);
+}
+
+/* Padding keeps the 0.75rem hover overlay inside the box */
+#faIconsBox {
+    background-color: var(--typo3-input-bg);
+    padding: 1.5rem;
 }
 
 #faIcons i {
