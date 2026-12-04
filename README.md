@@ -5,17 +5,21 @@
 [![Repo](https://img.shields.io/badge/Github-repo-blue?style=for-the-badge&logo=github&logoColor=181717&labelColor=dddddd)](https://github.com/NitinParri/rfrsj_font_awesome)
 [![Latest Stable version](https://img.shields.io/packagist/v/refresj/rfrsj-font-awesome?style=for-the-badge&logo=packagist&logoColor=181717&labelColor=dddddd)](https://packagist.org/packages/refresj/rfrsj-font-awesome)
 
-TYPO3 extension that integrates Font Awesome 7 Pro+ icons into the CKEditor 5 rich text editor. Provides a toolbar button to browse and insert Font Awesome icons directly into content with extra options. _Inspired by the TYPO3 extension rte_ckeditor_fontawesome._
+TYPO3 extension that integrates Font Awesome 7 Pro+ icons into the CKEditor 5 rich text editor. Provides a toolbar button to browse, insert and edit Font Awesome icons directly in content with extra options. _Inspired by the TYPO3 extension rte_ckeditor_fontawesome._
 
 ## Features
 
 - Browse and insert Font Awesome icons via a modal dialog in CKEditor 5
 - Supports Font Awesome 7.3.1 Pro+ icon packs with all styles: Classic, Sharp, Duotone, Sharp Duotone and Brands
-- Filter icons by icon pack and style or search icons by name
-- Set extra options: Size, Animation, Rotation, Pull and/or Auto width
+- Filter icons by icon pack and style, or search icons by name, Font Awesome search terms and old icon names
+- Set extra options: Size, Animation, Rotation, Pull, Auto width and/or List item
+- Icons are objects in the editor: select one to edit or delete it via a small toolbar
+- Change the style or options of an existing icon and save, without picking it again
+- Remembers your last icon pack, style and options when you insert the next icon
+- The modal follows the backend language, theme and color scheme (including dark mode)
 - CSS files can be configured once via Site Settings and are automatically applied to CKEditor (and optionally to the frontend)
 - Optionally register Font Awesome icons as TYPO3 Icon API identifiers, based on your own SVG sprite files
-- Site Set labels and descriptions in Site Settings are translatable (English and Dutch included)
+- All labels are translatable (English and Dutch included)
 - **Font Awesome is not included!** You have to purchase a license and upload the required files so you can include the CSS files by setting the correct paths in Site Settings.
 
 ## Requirements
@@ -61,7 +65,7 @@ After adding the Site Set, configure the Font Awesome CSS files via **_Sites →
 | `plugin.tx_rfrsjfontawesome.settings.loadCSS`  | Enable or disable frontend CSS inclusion       |
 | `plugin.tx_rfrsjfontawesome.settings.cssFiles` | List of Font Awesome CSS file paths to include |
 
-Both `EXT:` paths and absolute paths (e.g. `/fileadmin/...`) are supported. Only list the CSS files you actually use to keep the frontend light:
+`EXT:` paths, paths from the public folder (e.g. `/fileadmin/...`) and external URLs (e.g. `https://...`) are supported. Local and `EXT:` files that do not exist are skipped. Only list the CSS files you actually use to keep the frontend light:
 
 ```yaml
 plugin.tx_rfrsjfontawesome.settings.cssFiles:
@@ -85,7 +89,7 @@ plugin.tx_rfrsjfontawesome.settings.cssFiles:
     - "/fileadmin/FontAwesome/css/sharp-duotone-solid.min.css"
 ```
 
-The CSS files are always loaded in CKEditor. When `loadCSS` is enabled (it is disabled by default), they are also added to the frontend with the TYPO3 AssetCollector. These files are rendered after CSS that is added via the PageRenderer, such as `page.includeCSS`, so check the order if your own CSS overrides Font Awesome classes.
+The CSS files are always loaded in CKEditor. When `loadCSS` is enabled (it is disabled by default), they are also added to the frontend with the TYPO3 AssetCollector, with Content Security Policy support enabled. These files are rendered after CSS that is added via the PageRenderer, such as `page.includeCSS`, so check the order if your own CSS overrides Font Awesome classes.
 
 ### 4. RTE configuration
 
@@ -167,16 +171,27 @@ Icons are registered when the TYPO3 cache is built. After you enable this settin
 
 ## How it works
 
-### Icon insertion
+### Inserting icons
 
 Clicking the Font Awesome toolbar button (green flag icon) opens a modal dialog. The dialog allows you to:
 
 1. Select an icon pack: Brands, Classic, Sharp, Duotone, Sharp Duotone
 2. Select a style: Thin, Light, Regular, Solid
-3. Search icons by name
+3. Search icons by name or by a Font Awesome search term, for example `mail` also finds `envelope`
 4. Set extra options Size, Animation, Rotation, Pull, Auto width and/or List item
 
-Clicking an icon inserts an `<i>` element with the correct Font Awesome classes into the editor.
+Clicking an icon inserts an `<i>` element with the correct Font Awesome classes into the editor. Icons whose name matches your search are listed first, followed by icons that only match a search term.
+
+The modal remembers the icon pack, style and options of the last icon you inserted, so the next time it opens with the same choice. This choice is stored in your browser (`localStorage`), not in TYPO3.
+
+### Editing and deleting icons
+
+Icons are objects in the editor. Click an icon (or right-click it) to select it, and a small toolbar appears:
+
+- **Edit** (pencil) opens the modal with the settings of this icon. Only this icon is shown, also when you switch to another icon pack or style. Change the style or options and click **Save**, or search for and click another icon to replace it.
+- **Delete** (trash) removes the icon.
+
+Icons with an old Font Awesome name (an alias such as `fa-trash-alt`) are shown under their current name in the modal and are saved with that name.
 
 ### Icons in a list
 
@@ -187,11 +202,15 @@ You can also make a list and replace the default bullets or numbers with icons:
 3. Select block style `Font Awesome (Unordered list)` or `Font Awesome (Ordered list)` under Styles in RTE
 4. Insert icon with option `List item` for each list item
 
+### Icon list
+
+The icons in the modal and their search terms are based on the metadata of Font Awesome 7.3.1. Icons added in a later Font Awesome version are not listed until the extension is updated.
+
 ## Known Problems
 
 ### No icons showing
 
-If no icons are showing, you didn't add a correct path to the CSS file(s) in Site Settings.
+If no icons are showing, you didn't add a correct path to the CSS file(s) in Site Settings. Local and `EXT:` files that do not exist are skipped, so check the paths for typos.
 
 ### Icon API identifiers not found
 
@@ -202,7 +221,15 @@ If an identifier such as `fa-solid-star` is not found after you enabled the Icon
 
 ### Extra options not inserted
 
-You have to select them **before** you click on an icon.
+When inserting, select the options **before** you click on an icon. To change the options of an icon that is already in the content, edit it, change the options and click **Save**.
+
+### Changes not visible after an update
+
+Flush all TYPO3 caches and clear your browser cache. The browser may still use the old files of the modal.
+
+### Reset the remembered choice
+
+Remove the `rfrsj-font-awesome:last-choice` entry from the local storage of your browser, for example via the developer tools (**_Application → Local Storage_**).
 
 ### License lower than Pro+
 
