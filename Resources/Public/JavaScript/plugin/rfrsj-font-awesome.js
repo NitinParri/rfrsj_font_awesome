@@ -33,6 +33,7 @@ export class RfrsjFontAwesome extends Plugin {
   _openElementBrowser(editor) {
     const url = new URL("rfrsj-font-awesome-modal/modal.html", import.meta.url).pathname;
     const bc = new BroadcastChannel("fontawesome:selected");
+    let caret = null;
 
     const modal = modalObject.advanced({
       type: modalObject.types.iframe,
@@ -52,13 +53,36 @@ export class RfrsjFontAwesome extends Plugin {
         );
 
         bc.onmessage = (message) => {
-          this.insertIcon(message.data);
+          caret = this.insertIcon(message.data);
           modalEl.hideModal();
         };
       },
     });
 
     modal.addEventListener("typo3-modal-hide", () => bc.close(), {once: true});
+
+    modal.addEventListener(
+      "typo3-modal-hidden",
+      () => {
+        if (caret) this._restoreCaret(editor, caret);
+        setTimeout(() => editor.editing.view.focus());
+      },
+      {once: true},
+    );
+  }
+
+  _restoreCaret(editor, position) {
+    const viewDocument = editor.editing.view.document;
+    const setCaret = () => editor.model.change((writer) => writer.setSelection(position));
+
+    if (viewDocument.isFocused) {
+      setCaret();
+      return;
+    }
+
+    viewDocument.once("change:isFocused", (evt, name, isFocused) => {
+      if (isFocused) setTimeout(setCaret);
+    });
   }
 
   _translateModal(doc) {
@@ -92,13 +116,12 @@ export class RfrsjFontAwesome extends Plugin {
       .split(/\s+/)
       .filter((name) => /^[a-z0-9-]+$/.test(name))
       .join(" ");
-    if (!classes) return;
+    if (!classes) return null;
     const iTag = '<i class="' + classes + '">&nbsp;</i>';
     const content = data?.faList ? '<span class="fa-li">' + iTag + "</span> " : iTag + " ";
     const viewFragment = this.editor.data.processor.toView(content);
     const modelFragment = this.editor.data.toModel(viewFragment);
-    this.editor.model.change(() => {
-      this.editor.model.insertContent(modelFragment, this.editor.model.document.selection.getFirstPosition());
-    });
+    this.editor.model.insertContent(modelFragment);
+    return this.editor.model.document.selection.getLastPosition();
   }
 }
