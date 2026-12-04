@@ -7,6 +7,9 @@ const catMap = {
   sharpduotone: { prefix: 'fa-sharp-duotone', hasWeight: true, iconsGroup: 'faIcons' },
 };
 const optionNames = ['faSize', 'faAnimate', 'faRotate', 'faPull'];
+const storageKey = 'rfrsj-font-awesome:last-choice';
+const params = new URLSearchParams(window.location.search);
+const isEditMode = params.has('classes');
 const iconSection = document.querySelector('#faIcons');
 const catButtons = document.querySelectorAll('#faCatGrp button[data-cat]');
 const weightButtons = document.querySelectorAll('#faWtGrp button[data-wt]');
@@ -76,6 +79,35 @@ const loadIconGroups = async () => {
 
   iconGroups.faIcons = icons;
   iconGroups.faBrands = brands;
+};
+
+const readLastChoice = () => {
+  try {
+    return JSON.parse(window.localStorage.getItem(storageKey) ?? 'null');
+  } catch {
+    return null;
+  }
+};
+
+const storeLastChoice = () => {
+  const options = {};
+  optionNames.forEach((name) => {
+    options[name] = document.querySelector(`[name="${name}"]`).value;
+  });
+
+  const choice = {
+    cat: activeCat,
+    weight: activeWeight,
+    options,
+    widthAuto: document.querySelector('[name="faWidthAuto"]').checked,
+    list: document.querySelector('[name="faList"]').checked,
+  };
+
+  try {
+    window.localStorage.setItem(storageKey, JSON.stringify(choice));
+  } catch {
+    // Storage blocked or full: the choice is simply not kept
+  }
 };
 
 const buildPrefix = () => {
@@ -193,6 +225,10 @@ const selectIcon = (icon) => {
     classes.push('fa-width-auto');
   }
 
+  if (!isEditMode) {
+    storeLastChoice();
+  }
+
   const detail = { classes, faList: document.querySelector('[name="faList"]').checked };
   window.dispatchEvent(new CustomEvent('rfrsj-font-awesome:selected', { detail }));
 };
@@ -217,8 +253,38 @@ const onSave = () => {
   selectIcon(link?.dataset.icon ?? editIcon);
 };
 
-const applyInitialState = () => {
-  const params = new URLSearchParams(window.location.search);
+// Unknown stored values are ignored, so stale data falls back to defaults
+const applyLastChoice = () => {
+  const choice = readLastChoice();
+  if (choice === null || typeof choice !== 'object') {
+    return 'classic';
+  }
+
+  optionNames.forEach((name) => {
+    const select = document.querySelector(`[name="${name}"]`);
+    const value = choice.options?.[name];
+    if (Array.from(select.options, (option) => option.value).includes(value)) {
+      select.value = value;
+    }
+  });
+
+  document.querySelector('[name="faWidthAuto"]').checked = choice.widthAuto === true;
+  document.querySelector('[name="faList"]').checked = choice.list === true;
+
+  const weightButton = Array.from(weightButtons).find(
+    (button) => button.dataset.wt === choice.weight,
+  );
+  if (weightButton !== undefined) {
+    activeWeight = choice.weight;
+    weightButtons.forEach((button) => {
+      setPressed(button, button === weightButton);
+    });
+  }
+
+  return Object.hasOwn(catMap, choice.cat) ? choice.cat : 'classic';
+};
+
+const applyEditState = () => {
   const classes = (params.get('classes') ?? '')
     .split(' ')
     .filter((name) => /^fa-[a-z0-9-]+$/.test(name));
@@ -266,7 +332,7 @@ const applyInitialState = () => {
     searchInput.value = exactName.replaceAll('-', ' ');
   }
 
-  document.querySelector(`[data-cat="${category ?? 'classic'}"]`).click();
+  return category ?? 'classic';
 };
 
 applyBackendStyles();
@@ -279,7 +345,8 @@ window.addEventListener('rfrsj-font-awesome:save', onSave);
 
 try {
   await loadIconGroups();
-  applyInitialState();
+  const category = isEditMode ? applyEditState() : applyLastChoice();
+  document.querySelector(`[data-cat="${category}"]`).click();
 } catch (error) {
   const message = document.createElement('div');
   message.className = 'col-12 text-center text-danger p-3';
