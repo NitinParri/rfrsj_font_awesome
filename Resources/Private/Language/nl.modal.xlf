@@ -121,5 +121,11 @@
         <target>Opslaan</target>
       </segment>
     </unit>
+    <unit id="error.loadIcons">
+      <segment state="final">
+        <source>Could not load the icon list.</source>
+        <target>De iconenlijst kon niet worden geladen.</target>
+      </segment>
+    </unit>
   </file>
 </xliff>

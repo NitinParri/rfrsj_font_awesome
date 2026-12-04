@@ -332,6 +332,7 @@ export class RfrsjFontAwesome extends Plugin {
           () => {
             this.#addFontAwesomeCss(iframe.contentDocument);
             translateModal(iframe.contentDocument);
+            modalElement.modalTitle = labels.get('modal.title');
 
             iframeWindow = iframe.contentWindow;
             iframeWindow.addEventListener(

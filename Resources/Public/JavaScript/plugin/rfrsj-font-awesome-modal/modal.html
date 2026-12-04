@@ -3,7 +3,7 @@
     <head>
         <meta charset="UTF-8" />
         <meta content="width=device-width, initial-scale=1" name="viewport" />
-        <title>Font Awesome icons for CKEditor</title>
+        <title data-label="modal.title">Font Awesome icons</title>
         <link href="./modal.css" media="all" rel="stylesheet" />
     </head>
     <body>
@@ -107,6 +107,10 @@
                 </div>
             </div>
             <div class="mt-4" id="faIconsBox">
+                <p class="text-center text-danger m-0" id="faError" hidden>
+                    <span data-label="error.loadIcons">Could not load the icon list.</span>
+                    <span id="faErrorDetail"></span>
+                </p>
                 <div class="row g-4 row-cols-4 row-cols-sm-8" id="faIcons"></div>
             </div>
         </div>

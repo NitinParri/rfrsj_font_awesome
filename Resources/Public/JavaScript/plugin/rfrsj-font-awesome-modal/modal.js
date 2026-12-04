@@ -73,6 +73,17 @@ const applyBackendStyles = async () => {
   }
 };
 
+const applyBackendLanguage = () => {
+  const { lang, dir } = window.parent.document.documentElement;
+  if (lang !== '') {
+    document.documentElement.lang = lang;
+  }
+
+  if (dir !== '') {
+    document.documentElement.dir = dir;
+  }
+};
+
 const loadIconGroups = async () => {
   const response = await fetch('./icons.json');
   if (!response.ok) {
@@ -111,9 +122,7 @@ const storeLastChoice = () => {
 
   try {
     window.localStorage.setItem(storageKey, JSON.stringify(choice));
-  } catch {
-    // Storage blocked or full: the choice is simply not kept
-  }
+  } catch {}
 };
 
 const buildPrefix = () => {
@@ -354,6 +363,7 @@ const applyEditState = () => {
   return category ?? 'classic';
 };
 
+applyBackendLanguage();
 applyBackendStyles();
 
 catButtons.forEach((button) => button.addEventListener('click', onCategoryClick));
@@ -367,8 +377,7 @@ try {
   const category = isEditMode ? applyEditState() : applyLastChoice();
   document.querySelector(`[data-cat="${category}"]`).click();
 } catch (error) {
-  const message = document.createElement('div');
-  message.className = 'col-12 text-center text-danger p-3';
-  message.textContent = `Could not load the icon lists: ${error.message}`;
-  iconSection.replaceChildren(message);
+  document.querySelector('#faErrorDetail').textContent = error.message;
+  document.querySelector('#faError').hidden = false;
+  iconSection.replaceChildren();
 }

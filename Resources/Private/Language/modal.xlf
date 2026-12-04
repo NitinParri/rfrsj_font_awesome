@@ -101,5 +101,10 @@
         <source>Save</source>
       </segment>
     </unit>
+    <unit id="error.loadIcons">
+      <segment>
+        <source>Could not load the icon list.</source>
+      </segment>
+    </unit>
   </file>
 </xliff>
