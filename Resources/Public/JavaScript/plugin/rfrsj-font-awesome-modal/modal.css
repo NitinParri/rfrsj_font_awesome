@@ -1,3 +1,20 @@
+html:not([data-styles-loaded]) body {
+    visibility: hidden;
+}
+
+body {
+    background-color: var(--typo3-component-bg);
+    color: var(--typo3-component-color);
+}
+
+#faOptions {
+    background-color: var(--typo3-input-group-addon-bg);
+    border: var(--typo3-input-border-width) solid var(--typo3-input-border-color);
+    border-radius: var(--typo3-input-border-radius);
+    color: var(--typo3-input-color);
+    padding: 0.5rem var(--typo3-input-padding-x);
+}
+
 #faIcons i {
     font-size: 2rem;
     display: block;
@@ -30,7 +47,7 @@
     height: calc(100% + 1.5rem);
 
     transform: translate(-50%, -50%);
-    background-color: rgba(0, 0, 0, 0.2);
+    background-color: color-mix(in srgb, currentColor 20%, transparent);
     transition: all 0.3s ease-in-out;
 
     opacity: 0;

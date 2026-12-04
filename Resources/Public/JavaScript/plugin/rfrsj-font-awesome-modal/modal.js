@@ -15,6 +15,56 @@ const searchInput = document.querySelector('input[name="search"]');
 let activeCat = null;
 let activeWeight = null;
 
+const loadStylesheet = (href) =>
+  new Promise((resolve) => {
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = href;
+    link.addEventListener('load', resolve, { once: true });
+    link.addEventListener('error', resolve, { once: true });
+    document.head.prepend(link);
+  });
+
+const copyInlineStyles = () => {
+  const css = Array.from(window.parent.document.styleSheets)
+    .filter((sheet) => sheet.ownerNode?.localName === 'style')
+    .map((sheet) => Array.from(sheet.cssRules, (rule) => rule.cssText).join('\n'))
+    .join('\n');
+  if (css === '') {
+    return;
+  }
+
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync(css);
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+};
+
+const applyBackendStyles = async () => {
+  const root = document.documentElement;
+
+  try {
+    const { colorScheme, theme } = window.parent.document.documentElement.dataset;
+    if (colorScheme !== undefined) {
+      root.dataset.colorScheme = colorScheme;
+    }
+
+    if (theme !== undefined) {
+      root.dataset.theme = theme;
+    }
+
+    const backendCss = window.parent.TYPO3?.settings?.cssUrls?.backend;
+    if (typeof backendCss === 'string' && backendCss !== '') {
+      const backendUrl = new URL(backendCss, window.location.href);
+      const webfontsUrl = new URL('webfonts.css', backendUrl);
+      await Promise.all([loadStylesheet(webfontsUrl.href), loadStylesheet(backendUrl.href)]);
+    }
+
+    copyInlineStyles();
+  } finally {
+    root.dataset.stylesLoaded = '';
+  }
+};
+
 const loadIconGroups = async () => {
   const [icons, brands] = await Promise.all([
     fetch('./icons.json').then((response) => response.json()),
@@ -71,10 +121,10 @@ const triggerIcons = () => {
   applySearch();
 };
 
-const setPressed = (button, pressed, inactiveClass) => {
+const setPressed = (button, pressed) => {
   button.classList.toggle('active', pressed);
-  button.classList.toggle('btn-light', pressed);
-  button.classList.toggle(inactiveClass, !pressed);
+  button.classList.toggle('btn-primary', pressed);
+  button.classList.toggle('btn-default', !pressed);
   button.setAttribute('aria-pressed', String(pressed));
 };
 
@@ -83,7 +133,7 @@ const syncWeightButtons = () => {
   weightButtons.forEach((button) => {
     button.disabled = !hasWeight;
     if (!hasWeight) {
-      setPressed(button, false, 'btn-outline-secondary');
+      setPressed(button, false);
     }
   });
 
@@ -95,7 +145,7 @@ const syncWeightButtons = () => {
 const onCategoryClick = (event) => {
   const clicked = event.currentTarget;
   catButtons.forEach((button) => {
-    setPressed(button, button === clicked, 'btn-dark');
+    setPressed(button, button === clicked);
   });
   activeCat = clicked.dataset.cat;
   syncWeightButtons();
@@ -115,7 +165,7 @@ const onWeightClick = (event) => {
   }
 
   weightButtons.forEach((button) => {
-    setPressed(button, button === clicked, 'btn-outline-secondary');
+    setPressed(button, button === clicked);
   });
   activeWeight = clicked.dataset.wt;
   triggerIcons();
@@ -143,6 +193,8 @@ const onIconClick = (event) => {
   const detail = { classes, faList: document.querySelector('[name="faList"]').checked };
   window.dispatchEvent(new CustomEvent('rfrsj-font-awesome:selected', { detail }));
 };
+
+applyBackendStyles();
 
 catButtons.forEach((button) => button.addEventListener('click', onCategoryClick));
 weightButtons.forEach((button) => button.addEventListener('click', onWeightClick));
