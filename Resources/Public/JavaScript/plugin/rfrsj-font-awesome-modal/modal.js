@@ -127,9 +127,7 @@ async function loadIconGroups() {
     if (faRotate) selectedClass.push(faRotate);
     if (faPull) selectedClass.push(faPull);
     if (faWidthAuto) selectedClass.push("fa-width-auto");
-    const bc = new BroadcastChannel("fontawesome:selected");
-    bc.postMessage({classes: selectedClass, faList});
-    bc.close();
+    window.dispatchEvent(new CustomEvent("rfrsj-font-awesome:selected", {detail: {classes: selectedClass, faList}}));
   }
 
   loadIconGroups()

@@ -32,7 +32,6 @@ export class RfrsjFontAwesome extends Plugin {
 
   _openElementBrowser(editor) {
     const url = new URL("rfrsj-font-awesome-modal/modal.html", import.meta.url).pathname;
-    const bc = new BroadcastChannel("fontawesome:selected");
     let caret = null;
 
     const modal = modalObject.advanced({
@@ -48,18 +47,20 @@ export class RfrsjFontAwesome extends Plugin {
           () => {
             this._addFontawesomeCss(iframe.contentDocument);
             this._translateModal(iframe.contentDocument);
+
+            iframe.contentWindow.addEventListener(
+              "rfrsj-font-awesome:selected",
+              (event) => {
+                caret = this.insertIcon(event.detail);
+                modalEl.hideModal();
+              },
+              {once: true},
+            );
           },
           {once: true},
         );
-
-        bc.onmessage = (message) => {
-          caret = this.insertIcon(message.data);
-          modalEl.hideModal();
-        };
       },
     });
-
-    modal.addEventListener("typo3-modal-hide", () => bc.close(), {once: true});
 
     modal.addEventListener(
       "typo3-modal-hidden",
