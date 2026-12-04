@@ -12,9 +12,6 @@ editor:
       allowEmpty:
         - 'i'
         - 'span'
-        - 'ul'
-        - 'ol'
-        - 'li'
 
       allow:
         - name: 'i'
