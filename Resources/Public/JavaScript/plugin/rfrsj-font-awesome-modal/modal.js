@@ -135,7 +135,6 @@ async function loadIconGroups() {
   loadIconGroups()
     .then(function () {
       document.querySelector('[data-cat="classic"]').click();
-      document.querySelector('[data-wt="fa-solid"]').click();
     })
     .catch(function (error) {
       const message = document.createElement("div");
