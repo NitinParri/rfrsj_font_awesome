@@ -1,4 +1,6 @@
 const iconGroups = { faIcons: [], faBrands: [] };
+const searchTerms = new Map();
+const aliasNames = new Map();
 const catMap = {
   brands: { prefix: 'fa-brands', hasWeight: false, iconsGroup: 'faBrands' },
   classic: { prefix: '', hasWeight: true, iconsGroup: 'faIcons' },
@@ -72,13 +74,17 @@ const applyBackendStyles = async () => {
 };
 
 const loadIconGroups = async () => {
-  const [icons, brands] = await Promise.all([
-    fetch('./icons.json').then((response) => response.json()),
-    fetch('./brands.json').then((response) => response.json()),
-  ]);
+  const response = await fetch('./icons.json');
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status}`);
+  }
 
-  iconGroups.faIcons = icons;
-  iconGroups.faBrands = brands;
+  const { classic, brands, aliases } = await response.json();
+  [...classic, ...brands].forEach(([name, terms]) => searchTerms.set(name, terms));
+  Object.entries(aliases).forEach(([alias, name]) => aliasNames.set(alias, name));
+
+  iconGroups.faIcons = Array.from(classic, ([name]) => name);
+  iconGroups.faBrands = Array.from(brands, ([name]) => name);
 };
 
 const readLastChoice = () => {
@@ -127,12 +133,26 @@ const buildPrefix = () => {
   return prefix === '' ? activeWeight : `${activeWeight} ${prefix}`;
 };
 
+const normalize = (value) =>
+  value
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-]+/g, ' ');
+
 const applySearch = () => {
-  const value = searchInput.value.trim().toLowerCase().replace(/\s+/g, '-');
+  const query = normalize(searchInput.value);
   iconSection.childNodes.forEach((item) => {
     const name = item.firstElementChild?.dataset.name ?? '';
-    const visible = exactName === null ? value === '' || name.includes(value) : name === exactName;
+    if (exactName !== null) {
+      item.style.display = name === exactName ? '' : 'none';
+      item.style.order = '';
+      return;
+    }
+
+    const nameMatch = normalize(name).includes(query);
+    const visible = nameMatch || (searchTerms.get(name) ?? '').includes(query);
     item.style.display = visible ? '' : 'none';
+    item.style.order = nameMatch ? '' : '1';
   });
 };
 
@@ -243,7 +263,6 @@ const onIconClick = (event) => {
   selectIcon(link.dataset.icon);
 };
 
-// Keep the current style, or the original one if it lacks this icon
 const onSave = () => {
   if (editName === null) {
     return;
@@ -253,7 +272,6 @@ const onSave = () => {
   selectIcon(link?.dataset.icon ?? editIcon);
 };
 
-// Unknown stored values are ignored, so stale data falls back to defaults
 const applyLastChoice = () => {
   const choice = readLastChoice();
   if (choice === null || typeof choice !== 'object') {
@@ -324,9 +342,10 @@ const applyEditState = () => {
 
   const name = classes.find((value) => !knownClasses.has(value));
   if (name !== undefined) {
-    exactName = name.slice(3);
+    const iconName = name.slice(3);
+    exactName = aliasNames.get(iconName) ?? iconName;
     editName = exactName;
-    editIcon = [weight, catMap[category]?.prefix, name]
+    editIcon = [weight, catMap[category]?.prefix, `fa-${exactName}`]
       .filter((value) => value !== undefined && value !== '')
       .join(' ');
     searchInput.value = exactName.replaceAll('-', ' ');
