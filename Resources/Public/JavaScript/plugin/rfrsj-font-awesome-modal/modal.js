@@ -1,143 +1,160 @@
-const iconGroups = {faIcons: [], faBrands: []};
+const iconGroups = { faIcons: [], faBrands: [] };
+const catMap = {
+  brands: { prefix: 'fa-brands', hasWeight: false, iconsGroup: 'faBrands' },
+  classic: { prefix: '', hasWeight: true, iconsGroup: 'faIcons' },
+  sharp: { prefix: 'fa-sharp', hasWeight: true, iconsGroup: 'faIcons' },
+  duotone: { prefix: 'fa-duotone', hasWeight: true, iconsGroup: 'faIcons' },
+  sharpduotone: { prefix: 'fa-sharp-duotone', hasWeight: true, iconsGroup: 'faIcons' },
+};
+const optionNames = ['faSize', 'faAnimate', 'faRotate', 'faPull'];
+const iconSection = document.querySelector('#faIcons');
+const catButtons = document.querySelectorAll('#faCatGrp button[data-cat]');
+const weightButtons = document.querySelectorAll('#faWtGrp button[data-wt]');
+const searchInput = document.querySelector('input[name="search"]');
 
-async function loadIconGroups() {
-  const [icons, brands] = await Promise.all([fetch("./icons.json").then((response) => response.json()), fetch("./brands.json").then((response) => response.json())]);
+let activeCat = null;
+let activeWeight = null;
+
+const loadIconGroups = async () => {
+  const [icons, brands] = await Promise.all([
+    fetch('./icons.json').then((response) => response.json()),
+    fetch('./brands.json').then((response) => response.json()),
+  ]);
 
   iconGroups.faIcons = icons;
   iconGroups.faBrands = brands;
-}
+};
 
-(function () {
-  const catMap = {
-    brands: {prefix: "fa-brands", hasWeight: false, iconsGroup: "faBrands"},
-    classic: {prefix: "", hasWeight: true, iconsGroup: "faIcons"},
-    sharp: {prefix: "fa-sharp", hasWeight: true, iconsGroup: "faIcons"},
-    duotone: {prefix: "fa-duotone", hasWeight: true, iconsGroup: "faIcons"},
-    sharpduotone: {prefix: "fa-sharp-duotone", hasWeight: true, iconsGroup: "faIcons"},
-  };
-
-  let activeCat = null;
-  let activeWt = null;
-  const iconSection = document.querySelector("#faIcons");
-  const catBtns = document.querySelectorAll("#faCatGrp button[data-cat]");
-  const wtBtns = document.querySelectorAll("#faWtGrp button[data-wt]");
-  const searchInput = document.querySelector('input[name="search"]');
-
-  function buildPrefix() {
-    if (!activeCat) return null;
-    const def = catMap[activeCat];
-    if (!def.hasWeight) return "fa-brands";
-    if (!activeWt) return null;
-    const parts = [activeWt];
-    if (def.prefix) parts.push(def.prefix);
-    return parts.join(" ");
+const buildPrefix = () => {
+  if (activeCat === null) {
+    return null;
   }
 
-  function applySearch() {
-    const val = searchInput.value.trim().toLowerCase().replace(/\s+/g, "-");
-    iconSection.childNodes.forEach(function (item) {
-      const name = item.firstElementChild?.dataset.name;
-      item.style.display = !val || (name && name.indexOf(val) >= 0) ? "" : "none";
-    });
+  const { prefix, hasWeight } = catMap[activeCat];
+  if (!hasWeight) {
+    return 'fa-brands';
   }
 
-  function triggerIcons() {
-    const prefix = buildPrefix();
-    if (!prefix) return;
-    faRender(iconGroups[catMap[activeCat].iconsGroup], prefix);
-    applySearch();
+  if (activeWeight === null) {
+    return null;
   }
 
-  function syncWeightBtns() {
-    const hasWeight = catMap[activeCat].hasWeight;
-    wtBtns.forEach(function (b) {
-      b.disabled = !hasWeight;
-      if (!hasWeight) {
-        b.classList.remove("active", "btn-light");
-        b.classList.add("btn-outline-secondary");
-        b.setAttribute("aria-pressed", "false");
-      }
-    });
-    if (!hasWeight) activeWt = null;
-  }
+  return prefix === '' ? activeWeight : `${activeWeight} ${prefix}`;
+};
 
-  catBtns.forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      catBtns.forEach(function (b) {
-        b.classList.remove("active", "btn-light");
-        b.classList.add("btn-dark");
-        b.setAttribute("aria-pressed", "false");
-      });
-      btn.classList.add("active", "btn-light");
-      btn.classList.remove("btn-dark");
-      btn.setAttribute("aria-pressed", "true");
-      activeCat = btn.dataset.cat;
-      syncWeightBtns();
-
-      if (catMap[activeCat].hasWeight && !activeWt) {
-        document.querySelector('[data-wt="fa-solid"]').click();
-        return;
-      }
-
-      triggerIcons();
-    });
+const applySearch = () => {
+  const value = searchInput.value.trim().toLowerCase().replace(/\s+/g, '-');
+  iconSection.childNodes.forEach((item) => {
+    const name = item.firstElementChild?.dataset.name ?? '';
+    item.style.display = value === '' || name.includes(value) ? '' : 'none';
   });
+};
 
-  wtBtns.forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      if (btn.disabled) return;
-      wtBtns.forEach(function (b) {
-        b.classList.remove("active", "btn-light");
-        b.classList.add("btn-outline-secondary");
-        b.setAttribute("aria-pressed", "false");
-      });
-      btn.classList.add("active", "btn-light");
-      btn.classList.remove("btn-outline-secondary");
-      btn.setAttribute("aria-pressed", "true");
-      activeWt = btn.dataset.wt;
-      triggerIcons();
-    });
-  });
+const renderIcons = (names, prefix) => {
+  iconSection.innerHTML = names
+    .map((name) => {
+      const classes = `${prefix} fa-${name}`;
+      const label = name.replaceAll('-', ' ');
 
-  function faRender(fas, ty) {
-    let icons = "";
-    for (const ids of fas) {
-      icons += '<div class="col">' + '<a href="#" class="p-2" data-icon="' + ty + " fa-" + ids + '" data-name="' + ids + '">' + '<i class="' + ty + " fa-" + ids + '"></i>' + ids.split("-").join(" ") + "</a></div>";
-    }
-    iconSection.innerHTML = icons;
-  }
-
-  searchInput.addEventListener("input", applySearch);
-  iconSection.addEventListener("click", onIconClick);
-
-  function onIconClick(e) {
-    const link = e.target.closest("a[data-icon]");
-    if (!link) return;
-    e.preventDefault();
-    const icon = link.dataset.icon;
-    const selectedClass = icon ? [icon] : [];
-    const faSize = document.querySelector('[name="faSize"]').value || null;
-    const faAnimate = document.querySelector('[name="faAnimate"]').value || null;
-    const faRotate = document.querySelector('[name="faRotate"]').value || null;
-    const faPull = document.querySelector('[name="faPull"]').value || null;
-    const faWidthAuto = document.querySelector('[name="faWidthAuto"]').checked;
-    const faList = document.querySelector('[name="faList"]').checked;
-    if (faSize) selectedClass.push(faSize);
-    if (faAnimate) selectedClass.push(faAnimate);
-    if (faRotate) selectedClass.push(faRotate);
-    if (faPull) selectedClass.push(faPull);
-    if (faWidthAuto) selectedClass.push("fa-width-auto");
-    window.dispatchEvent(new CustomEvent("rfrsj-font-awesome:selected", {detail: {classes: selectedClass, faList}}));
-  }
-
-  loadIconGroups()
-    .then(function () {
-      document.querySelector('[data-cat="classic"]').click();
+      return `<div class="col"><a href="#" class="p-2" data-icon="${classes}" data-name="${name}"><i class="${classes}"></i>${label}</a></div>`;
     })
-    .catch(function (error) {
-      const message = document.createElement("div");
-      message.className = "col-12 text-center text-danger p-3";
-      message.textContent = "Could not load the icon lists: " + error.message;
-      iconSection.replaceChildren(message);
-    });
-})();
+    .join('');
+};
+
+const triggerIcons = () => {
+  const prefix = buildPrefix();
+  if (prefix === null) {
+    return;
+  }
+
+  renderIcons(iconGroups[catMap[activeCat].iconsGroup], prefix);
+  applySearch();
+};
+
+const setPressed = (button, pressed, inactiveClass) => {
+  button.classList.toggle('active', pressed);
+  button.classList.toggle('btn-light', pressed);
+  button.classList.toggle(inactiveClass, !pressed);
+  button.setAttribute('aria-pressed', String(pressed));
+};
+
+const syncWeightButtons = () => {
+  const { hasWeight } = catMap[activeCat];
+  weightButtons.forEach((button) => {
+    button.disabled = !hasWeight;
+    if (!hasWeight) {
+      setPressed(button, false, 'btn-outline-secondary');
+    }
+  });
+
+  if (!hasWeight) {
+    activeWeight = null;
+  }
+};
+
+const onCategoryClick = (event) => {
+  const clicked = event.currentTarget;
+  catButtons.forEach((button) => {
+    setPressed(button, button === clicked, 'btn-dark');
+  });
+  activeCat = clicked.dataset.cat;
+  syncWeightButtons();
+
+  if (catMap[activeCat].hasWeight && activeWeight === null) {
+    document.querySelector('[data-wt="fa-solid"]').click();
+    return;
+  }
+
+  triggerIcons();
+};
+
+const onWeightClick = (event) => {
+  const clicked = event.currentTarget;
+  if (clicked.disabled) {
+    return;
+  }
+
+  weightButtons.forEach((button) => {
+    setPressed(button, button === clicked, 'btn-outline-secondary');
+  });
+  activeWeight = clicked.dataset.wt;
+  triggerIcons();
+};
+
+const onIconClick = (event) => {
+  const link = event.target.closest('a[data-icon]');
+  if (link === null) {
+    return;
+  }
+
+  event.preventDefault();
+  const classes = [link.dataset.icon];
+  optionNames.forEach((name) => {
+    const { value } = document.querySelector(`[name="${name}"]`);
+    if (value !== '') {
+      classes.push(value);
+    }
+  });
+
+  if (document.querySelector('[name="faWidthAuto"]').checked) {
+    classes.push('fa-width-auto');
+  }
+
+  const detail = { classes, faList: document.querySelector('[name="faList"]').checked };
+  window.dispatchEvent(new CustomEvent('rfrsj-font-awesome:selected', { detail }));
+};
+
+catButtons.forEach((button) => button.addEventListener('click', onCategoryClick));
+weightButtons.forEach((button) => button.addEventListener('click', onWeightClick));
+searchInput.addEventListener('input', applySearch);
+iconSection.addEventListener('click', onIconClick);
+
+try {
+  await loadIconGroups();
+  document.querySelector('[data-cat="classic"]').click();
+} catch (error) {
+  const message = document.createElement('div');
+  message.className = 'col-12 text-center text-danger p-3';
+  message.textContent = `Could not load the icon lists: ${error.message}`;
+  iconSection.replaceChildren(message);
+}
